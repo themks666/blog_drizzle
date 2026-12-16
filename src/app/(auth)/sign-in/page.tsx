@@ -13,8 +13,10 @@ import {
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/authClient";
 import { signInSchema } from "@/schemas/auth.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 
@@ -26,7 +28,18 @@ function SignInPage() {
       password: "",
     },
   });
-  const handleSubmitFunc = async (formData: z.infer<typeof signInSchema>) => {};
+  const handleSubmitFunc = async (formData: z.infer<typeof signInSchema>) => {
+      const {email, password} = formData
+        if(!email || !password){
+          throw new Error("All Fields are required")
+        }
+        const {data, error} = await authClient.signIn.email({ email, password,})
+        if(error){
+          console.log(error);
+        }
+        console.log(data);
+        
+  };
   return (
     <div className="max-w-3xl w-full h-screen flex justify-center items-center mx-auto">
       <Card className="w-full border-4 max-w-sm  h-min">
@@ -36,7 +49,9 @@ function SignInPage() {
             Enter your email below to login to your account
           </CardDescription>
           <CardAction>
-            <Button variant="link">Sign Up</Button>
+            <Button variant="link">
+              <Link href="/sign-in">Sign In</Link>
+            </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
@@ -52,9 +67,13 @@ function SignInPage() {
                       {...field}
                       placeholder="Email..."
                       autoComplete="off"
+                      className="border-2 border-gray-500 rounded-md"
+                      type="email"
                       value={field.value}
                     ></Input>
-                    {fieldState.error && <FieldError>{fieldState.error.message}</FieldError>}
+                    {fieldState.error && (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    )}
                   </Field>
                 )}
               ></Controller>
@@ -66,11 +85,15 @@ function SignInPage() {
                     <Label>{field.name}</Label>
                     <Input
                       {...field}
+                      type="password"
+                      className="border-2 border-gray-500 rounded-md"
                       placeholder="Password..."
                       autoComplete="off"
                       value={field.value}
                     ></Input>
-                    {fieldState.error && <FieldError>{fieldState.error.message}</FieldError>}
+                    {fieldState.error && (
+                      <FieldError>{fieldState.error.message}</FieldError>
+                    )}
                   </Field>
                 )}
               ></Controller>
@@ -81,7 +104,7 @@ function SignInPage() {
           </form>
         </CardContent>
         <CardFooter className="flex-col gap-2">
-          <Button variant="outline" className="w-full">
+          <Button variant="outline" className="w-full border-2 border-gray-600">
             Login with Google
           </Button>
         </CardFooter>
