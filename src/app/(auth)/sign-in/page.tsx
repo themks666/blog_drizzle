@@ -29,16 +29,19 @@ function SignInPage() {
     },
   });
   const handleSubmitFunc = async (formData: z.infer<typeof signInSchema>) => {
-      const {email, password} = formData
-        if(!email || !password){
-          throw new Error("All Fields are required")
-        }
-        const {data, error} = await authClient.signIn.email({ email, password,})
-        if(error){
-          console.log(error);
-        }
-        console.log(data);
-        
+    const { email, password } = formData;
+    if (!email || !password) {
+      throw new Error("All Fields are required");
+    }
+    const { data, error } = await authClient.signIn.email({
+      email,
+      password,
+      callbackURL: "/dashboard",
+    });
+    if (error) {
+      console.log(error);
+    }
+    console.log(data);
   };
   return (
     <div className="max-w-3xl w-full h-screen flex justify-center items-center mx-auto">

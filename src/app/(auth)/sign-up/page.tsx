@@ -34,7 +34,7 @@ function SignInPage() {
     if(!email || !password||!username){
       throw new Error("All Fields are required")
     }
-    const {data, error} = await authClient.signUp.email({ email, password, name: username})
+    const {data, error} = await authClient.signUp.email({ email, password, name: username, callbackURL:"/dashboard"})
     if(error){
       console.log(error);
     }
