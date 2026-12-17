@@ -7,6 +7,7 @@ import { createBlogSchema } from "../schemas/blog.schema";
 import { db } from "@/db/db";
 import { blogSchema } from "@/db/schemas/blog.schema";
 import { revalidatePath } from "next/cache";
+import { desc } from "drizzle-orm";
 
 export const createBlog = async (
   blogData: z.infer<typeof createBlogSchema>,
@@ -47,3 +48,26 @@ export const createBlog = async (
     };
   }
 };
+
+
+export const readBlog = async () => {
+  try {
+    const blogs = await db
+      .select()
+      .from(blogSchema)
+      .orderBy(desc(blogSchema.createdAt));
+
+    return {
+      success: true,
+      blogs,
+    };
+  } catch (error: unknown) {
+    console.error("readBlog error:", error);
+    return {
+      success: false,
+      error: "Failed to fetch blogs.",
+      blogs: [],
+    };
+  }
+};
+
