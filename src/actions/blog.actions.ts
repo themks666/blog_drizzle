@@ -7,7 +7,7 @@ import { createBlogSchema } from "../schemas/blog.schema";
 import { db } from "@/db/db";
 import { blogSchema } from "@/db/schemas/blog.schema";
 import { revalidatePath } from "next/cache";
-import { desc } from "drizzle-orm";
+import { desc, and, eq } from "drizzle-orm";
 
 export const createBlog = async (
   blogData: z.infer<typeof createBlogSchema>,
@@ -27,7 +27,7 @@ export const createBlog = async (
     };
   }
   try {
-    const newBlog = await db
+    const [newBlog] = await db
       .insert(blogSchema)
       .values({
         title: parsedData.data.title,
@@ -39,7 +39,8 @@ export const createBlog = async (
     revalidatePath("/");
     return { success: true, message: "blog has been added", blog: newBlog };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Internal server error";
+    const message =
+      error instanceof Error ? error.message : "Internal server error";
     console.error("createBlog failed:", error);
     return {
       success: false,
@@ -49,10 +50,9 @@ export const createBlog = async (
   }
 };
 
-
 export const readBlog = async () => {
   try {
-    const blogs = await db
+const [blogs] = await db
       .select()
       .from(blogSchema)
       .orderBy(desc(blogSchema.createdAt));
@@ -70,4 +70,54 @@ export const readBlog = async () => {
     };
   }
 };
+
+export const updateBlog = async (
+  blogId: string,
+  updateData: z.infer<typeof createBlogSchema>,
+) => {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) {
+      return {
+        success: false,
+        error: "You must be logged in to update a blog.",
+      };
+    }
+
+    const parsedData = createBlogSchema.safeParse(updateData);
+    if (!parsedData.success) {
+      return { success: false, error: "Invalid Fields" };
+    }
+    const [updatedBlog] = await db
+      .update(blogSchema)
+      .set({
+        title: parsedData.data.title,
+        description: parsedData.data.description,
+        content: parsedData.data.content,
+      })
+      .where(
+        and(
+          eq(blogSchema.id, blogId),
+          eq(blogSchema.authorId, session.user.id),
+        ),
+      )
+      .returning();
+    if (!updateBlog) {
+      return {
+        success: false,
+        error: "Blog not found or you are not authorized to update it.",
+      };
+    }
+    revalidatePath("/");
+    return { success: true, message: "blog has been added", blog: updatedBlog };
+  } catch (error: unknown) {
+    console.error("update Blog error:", error);
+    return {
+      success: false,
+      error: "Failed to update blog.",
+      blogs: [],
+    };
+  }
+};
+
 
