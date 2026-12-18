@@ -9,6 +9,8 @@ import { blogSchema } from "@/db/schemas/blog.schema";
 import { revalidatePath } from "next/cache";
 import { desc, and, eq } from "drizzle-orm";
 
+const uuidSchema = z.uuid("Invalid UUID");
+
 export const createBlog = async (
   blogData: z.infer<typeof createBlogSchema>,
 ) => {
@@ -52,7 +54,7 @@ export const createBlog = async (
 
 export const readBlog = async () => {
   try {
-const [blogs] = await db
+    const [blogs] = await db
       .select()
       .from(blogSchema)
       .orderBy(desc(blogSchema.createdAt));
@@ -83,7 +85,10 @@ export const updateBlog = async (
         error: "You must be logged in to update a blog.",
       };
     }
-
+    const validUserId = uuidSchema.safeParse(blogId);
+    if (!validUserId.success) {
+      return { success: false, message: "Invalid user Id" };
+    }
     const parsedData = createBlogSchema.safeParse(updateData);
     if (!parsedData.success) {
       return { success: false, error: "Invalid Fields" };
@@ -120,4 +125,46 @@ export const updateBlog = async (
   }
 };
 
-
+export const deleteBlog = async (blogId: string) => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return {
+      success: false,
+      error: "You must be logged in to update a blog.",
+    };
+  }
+  const validBlogId = uuidSchema.safeParse(blogId);
+  if (!validBlogId.success) {
+    return { success: false, message: "Invalid blog Id" };
+  }
+  try {
+    const [deletedBlog] = await db
+      .delete(blogSchema)
+      .where(
+        and(
+          eq(blogSchema.authorId, session.user.id),
+          eq(blogSchema.id, validBlogId.data),
+        ),
+      )
+      .returning();
+    if (!deletedBlog) {
+      return {
+        success: false,
+        error: "Blog not found or you are not authorized to delete it.",
+      };
+    }
+    revalidatePath("/");
+    return {
+      success: true,
+      message: "Blog has been deleted",
+      blog: deletedBlog,
+    };
+  } catch (error) {
+    console.error("Delete Blog error:", error);
+    return {
+      success: false,
+      error: "Failed to Delete blog.",
+      blogs: [],
+    };
+  }
+};
