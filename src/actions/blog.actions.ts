@@ -54,7 +54,7 @@ export const createBlog = async (
 
 export const readBlog = async () => {
   try {
-    const [blogs] = await db
+    const blogs = await db
       .select()
       .from(blogSchema)
       .orderBy(desc(blogSchema.createdAt));
@@ -107,14 +107,15 @@ export const updateBlog = async (
         ),
       )
       .returning();
-    if (!updateBlog) {
+    if (!updatedBlog) {
       return {
         success: false,
         error: "Blog not found or you are not authorized to update it.",
       };
     }
     revalidatePath("/");
-    return { success: true, message: "blog has been added", blog: updatedBlog };
+    revalidatePath(`/blogs/${validUserId.data}`);
+    return { success: true, message: "blog has been Updated", blog: updatedBlog };
   } catch (error: unknown) {
     console.error("update Blog error:", error);
     return {
@@ -130,7 +131,7 @@ export const deleteBlog = async (blogId: string) => {
   if (!session) {
     return {
       success: false,
-      error: "You must be logged in to update a blog.",
+      error: "You must be logged in to delete a blog.",
     };
   }
   const validBlogId = uuidSchema.safeParse(blogId);
@@ -154,6 +155,7 @@ export const deleteBlog = async (blogId: string) => {
       };
     }
     revalidatePath("/");
+    revalidatePath(`/blogs/${validBlogId.data}`);
     return {
       success: true,
       message: "Blog has been deleted",
